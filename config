@@ -5,7 +5,7 @@
 # - libnotify (provides notify-send)
 # - mako (notification daemon)
 # - waybar (status bar)
-# - pulseaudio-utils (provides pactl; works with pipewire via pipewire-pulse)
+# - wireplumber (provides wpctl for PipeWire audio control)
 # - brightnessctl (screen brightness control)
 # - nerd-fonts / font-awesome (workspace glyphs: , , , , )
 
@@ -34,7 +34,7 @@ set $ws5 "5:"
 ### Output configuration
 #
 # Default wallpaper (more resolutions are available in /usr/share/backgrounds/sway/)
-output * bg ~/Downloads/Wallpapers/xwing.jpg fill
+output * bg ~/Downloads/Wallpapers/space_invaders.jpg fill
 
 ### Key bindings
 #
@@ -88,19 +88,21 @@ output * bg ~/Downloads/Wallpapers/xwing.jpg fill
 #
 # Workspaces:
 #
+workspace_auto_back_and_forth yes
+
 # Workspaces with glyph labels
-bindsym $mod+1 workspace 1:
-bindsym $mod+2 workspace 2: 
-bindsym $mod+3 workspace 3:  
-bindsym $mod+4 workspace 4:
-bindsym $mod+5 workspace 5:  
+bindsym $mod+1 workspace $ws1
+bindsym $mod+2 workspace $ws2
+bindsym $mod+3 workspace $ws3
+bindsym $mod+4 workspace $ws4
+bindsym $mod+5 workspace $ws5
 
 # Move focused container to workspace with glyph labels
-bindsym $mod+Shift+1 move container to workspace 1:
-bindsym $mod+Shift+2 move container to workspace 2: 
-bindsym $mod+Shift+3 move container to workspace 3:
-bindsym $mod+Shift+4 move container to workspace 4:
-bindsym $mod+Shift+5 move container to workspace 5:
+bindsym $mod+Shift+1 move container to workspace $ws1
+bindsym $mod+Shift+2 move container to workspace $ws2
+bindsym $mod+Shift+3 move container to workspace $ws3
+bindsym $mod+Shift+4 move container to workspace $ws4
+bindsym $mod+Shift+5 move container to workspace $ws5
 
 #
 # Layout stuff:
@@ -161,16 +163,17 @@ mode "resize" {
     # Return to default mode
     bindsym Return mode "default"
     bindsym Escape mode "default"
+    bindsym $mod+d mode "default"
 }
 bindsym $mod+d mode "resize"
 #
 # Utilities:
 #
-    # Special keys to adjust volume via PulseAudio
-    bindsym --locked XF86AudioMute exec pactl set-sink-mute \@DEFAULT_SINK@ toggle
-    bindsym --locked XF86AudioLowerVolume exec pactl set-sink-volume \@DEFAULT_SINK@ -5%
-    bindsym --locked XF86AudioRaiseVolume exec pactl set-sink-volume \@DEFAULT_SINK@ +5%
-    bindsym --locked XF86AudioMicMute exec pactl set-source-mute \@DEFAULT_SOURCE@ toggle
+    # Special keys to adjust volume via WirePlumber (PipeWire)
+    bindsym --locked XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+    bindsym --locked XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+    bindsym --locked XF86AudioRaiseVolume exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+    bindsym --locked XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
     # Special keys to adjust brightness via brightnessctl
     bindsym --locked XF86MonBrightnessDown exec brightnessctl set 5%-
     bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
@@ -181,12 +184,19 @@ bindsym $mod+d mode "resize"
   # Select a region and take a screenshot
   bindsym $mod+Shift+p exec grim -g "$(slurp)" && notify-send -t 2000 "Screenshot" "Saved"
 
+# Systemd / D-Bus environment integration (run before background services)
+include /etc/sway/config.d/*
+
+# Notification daemon
+exec mako
+
 #
 # Status Bar:
 #
 # Read `man 5 sway-bar` for more information about this section.
-exec_always --no-startup-id sh -c 'sleep 1; pkill waybar; waybar &'
-# exec_always --no-startup-id sh -c 'sleep 1; pkill conky; conky &'
+bar {
+    swaybar_command waybar
+}
 
 # Language/Keyboard layout
 input * {
@@ -195,8 +205,8 @@ input * {
     xkb_options "grp:win_space_toggle"
 }
 
-# Hide mouse cursor/pointer after 3 seconds (3000ms) of inactivity and reactivate on movement; also hide while typing
-seat * hide_cursor 3000
+# Hide mouse cursor/pointer after 9 seconds (9000ms) of inactivity and reactivate on movement; also hide while typing
+seat * hide_cursor 9000
 seat * hide_cursor when-typing enable
 
 # Catppuccin colour definitions
@@ -229,6 +239,5 @@ gaps inner 10
 gaps outer 4
 smart_gaps on
 smart_borders on
-default_border pixel 2 # disable window titlebar
-
-include /etc/sway/config.d/*
+# Disable window titlebars
+default_border pixel 2
